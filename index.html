@@ -1166,6 +1166,224 @@ body[data-brand="custom"]{--brand:var(--brand-custom,#2f6f4d);--brand-soft:#e7f1
 /* ---------- 设置面板：遮罩下拉 ---------- */
 #r2ThemePanel .ops select[data-r5-bg-mask]{border:1px solid #cfd8d1;background:#fff;color:#3d6047;border-radius:8px;font-size:10.5px;font-weight:700;padding:3px 4px;cursor:pointer;line-height:1.5}
 
+/* ================= 第七轮：背景透明度（数值 0–100% 遮罩 + 报表透明容器） =================
+   设计原则：
+   1) 背景图不再被大面积白色 linear-gradient 覆盖，改为「照片层 + 可调半透白膜（0–100%）」两层；
+   2) 报表页（热力图 / 日历 / 统计卡）容器透明，可读性交给「小面积半透卡片 + 文字增强」；
+   3) 其它模块同样容器透明，用轻微毛玻璃白膜保持文字可读；
+   4) 伪元素分层：::before 画照片（可轻模糊压细节），::after 画白膜（带毛玻璃），内容始终在两层之上。
+*/
+
+/* ---------- 1. 通用：容器透明 + 照片层 + 白膜层 ---------- */
+.r7-tb{
+  background-color:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  position:relative!important;
+  isolation:isolate;
+}
+.r7-tb::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:var(--r7-img,none) center center / cover no-repeat;
+  border-radius:inherit;
+  filter:blur(1px) saturate(1.04);
+}
+.r7-tb::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--r7-mask,rgba(255,255,255,0));
+  border-radius:inherit;
+  -webkit-backdrop-filter:blur(var(--r7-sheet,0px));
+  backdrop-filter:blur(var(--r7-sheet,0px));
+}
+/* 卡片型模块（体重/倒计时/架构/事业编/运动/标记库/打卡区）默认压一点细节，文字更稳 */
+.r7-tb{--r7-sheet:8px}
+.r7-tb.chart-card{--r7-sheet:10px}
+.r7-tb.hm-wrap,.r7-tb.calendar-card,.r7-tb.stat-row{--r7-sheet:0px}
+
+/* ---------- 2. 报表 section 标题：小胶囊底 + 轻微投影 ---------- */
+#studyReport .section-t>span:first-child{
+  background:rgba(255,255,255,.62);border-radius:999px;padding:3px 11px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 1px 3px rgba(20,40,30,.10);
+}
+#studyReport .section-t>span:last-child{
+  color:#41524a;text-shadow:0 1px 0 rgba(255,255,255,.85),0 1px 6px rgba(255,255,255,.65);
+}
+
+/* ---------- 3. 热力图：容器透明，93 个格子各自实心 + 细描边 ---------- */
+.r7-tb.hm-wrap{background:transparent!important;box-shadow:none!important;padding:6px 0 2px}
+.r7-tb.hm-wrap .hm{background:transparent!important;box-shadow:none!important;padding:0;gap:5px}
+.r7-tb .hm i{
+  background:#eceae2;border:1px solid rgba(38,50,61,.30)!important;
+  box-shadow:0 1px 2px rgba(12,26,20,.14)!important;border-radius:4px;
+}
+.r7-tb .hm i.l1{background:#d3e6d9!important}
+.r7-tb .hm i.l2{background:#a2c4af!important}
+.r7-tb .hm i.l3{background:#63937b!important}
+.r7-tb .hm i.l4{background:#26543c!important}
+.r7-tb .hm i.fut{background:rgba(255,255,255,.28)!important;border-color:rgba(38,50,61,.14)!important;box-shadow:none!important}
+.r7-tb .hm-legend{
+  display:inline-flex;width:auto;margin-top:9px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.5);
+  border-radius:999px;padding:4px 11px;color:#3d4b43;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+.r7-tb .hm-legend span{color:#3d4b43;font-weight:800}
+.r7-tb .hm-legend i{border:1px solid rgba(38,50,61,.26);box-shadow:none}
+.r7-tb .hm-legend i.l1{background:#d3e6d9!important}
+.r7-tb .hm-legend i.l2{background:#a2c4af!important}
+.r7-tb .hm-legend i.l3{background:#63937b!important}
+.r7-tb .hm-legend i.l4{background:#26543c!important}
+.r7-tb .hm-legend>i:first-of-type{background:#eceae2!important}
+
+/* ---------- 4. 日历：容器透明，日期格半透 + 毛玻璃，数字加深加投影 ---------- */
+.r7-tb.calendar-card{
+  background:transparent!important;border-color:transparent!important;
+  box-shadow:none!important;padding:4px 0 6px;
+}
+.r7-tb .cal-head{margin-bottom:8px}
+.r7-tb .cal-title,.r7-tb .cal-title span{
+  color:#16281e!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.9),0 1px 6px rgba(255,255,255,.7);
+}
+.r7-tb .cal-title span{font-weight:600}
+.r7-tb .cal-nav button{
+  background:rgba(255,255,255,.72)!important;border:1px solid rgba(38,50,61,.18)!important;
+  color:#22352a!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 1px 3px rgba(20,40,30,.10);
+}
+.r7-tb .cal-nav button.primary,.r7-tb .cal-nav button.on{background:rgba(47,111,77,.9)!important;color:#fff!important}
+.r7-tb .cal-day,.r7-tb .calendar-card .cal-day{
+  background:rgba(255,255,255,.68)!important;border:1px solid rgba(38,50,61,.20)!important;
+  border-radius:10px;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  box-shadow:0 1px 3px rgba(20,40,30,.08);
+}
+.r7-tb .cal-day.weekend{background:rgba(255,247,244,.70)!important;border-color:rgba(214,150,128,.42)!important}
+.r7-tb .cal-day.holiday{background:rgba(255,240,232,.74)!important;border-color:rgba(210,120,88,.5)!important}
+.r7-tb .cal-day.workday{background:rgba(238,247,238,.72)!important;border-color:rgba(112,164,120,.45)!important}
+.r7-tb .cal-day b{
+  color:#0e1b26!important;font-size:12px;letter-spacing:-.2px;
+  text-shadow:0 1px 0 rgba(255,255,255,.98),0 0 5px rgba(255,255,255,.92),0 1px 2px rgba(255,255,255,.85);
+}
+.r7-tb .cal-day.weekend b{color:#8d3626!important}
+.r7-tb .cal-day.exam b{color:#7a3b1c!important}
+.r7-tb .cal-day.today{
+  background:rgba(240,250,242,.82)!important;border-color:#245c3e!important;
+  box-shadow:inset 0 0 0 2px #245c3e,0 2px 6px rgba(20,40,30,.16)!important;
+}
+.r7-tb .cal-day.selected{outline:2px solid #245c3e!important;outline-offset:1px}
+.r7-tb .cal-day.muted{opacity:1;background:rgba(255,255,255,.5)!important;border-color:rgba(38,50,61,.12)!important}
+.r7-tb .cal-week,.r7-tb .cal-weekdays span,.r7-tb .cal-wd{
+  color:#16241d!important;font-weight:800;
+  background:rgba(255,255,255,.55);border-radius:8px;padding:2px 0;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  text-shadow:0 1px 0 rgba(255,255,255,.9);
+}
+.r7-tb .cal-legend,.r7-tb .cal-foot{
+  display:inline-flex;width:auto;background:rgba(255,255,255,.62);border-radius:999px;padding:3px 10px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  color:#3b4a42!important;text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+
+/* ---------- 5. 统计卡：半透 + 毛玻璃 ---------- */
+.r7-tb.stat-row{background:transparent!important}
+.r7-tb .stat{
+  background:rgba(255,255,255,.60)!important;
+  border:1px solid rgba(255,255,255,.56)!important;
+  border-radius:14px;
+  box-shadow:0 2px 9px rgba(20,40,30,.10)!important;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.r7-tb .stat b,.r7-tb .stat .num{color:#152238!important;text-shadow:0 1px 0 rgba(255,255,255,.78)}
+.r7-tb .stat b s{color:#5c6b62}
+.r7-tb .stat span{color:#3d4b43!important;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+
+/* ---------- 6. 其它模块：局部半透卡片 ---------- */
+.r7-tb.chart-card,.r7-tb.priority-grid,.r7-tb#thaiWords,.r7-tb#cdList,.r7-tb#marksList,.r7-tb.prog-card{
+  border-radius:14px;
+}
+.r7-tb .card,.r7-tb .item,.r7-tb .row{
+  border-color:rgba(38,50,61,.14);
+}
+
+/* ---------- 7. 设置面板：透明度滑杆 ---------- */
+.r7-mask{
+  flex:0 0 100%;width:100%;margin-top:6px;padding-top:6px;
+  border-top:1px dashed #dfe6dd;
+}
+.r7-mask .top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#4b5b52;font-weight:700}
+.r7-mask .top b{color:#26402f;font-size:11px}
+.r7-mask input[type=range]{
+  width:100%;margin:3px 0 2px;height:16px;accent-color:#2f6f4d;cursor:pointer;
+}
+.r7-mask .presets{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.r7-mask .presets button{
+  border:1px solid #cfd8d1;background:#fff;color:#3d6047;border-radius:8px;
+  font-size:10px;font-weight:700;padding:2px 7px;cursor:pointer;line-height:1.6;
+}
+.r7-mask .presets button.on{background:#2f6f4d;color:#fff;border-color:#2f6f4d}
+.r7-mask .presets button.off{background:#fbece8;color:#8a3a24;border-color:#ecc2b6}
+.r7-mask .hint{font-size:9.5px;color:#8d9aa3;margin-top:2px;line-height:1.5}
+
+@media screen and (max-width:900px){
+  .r7-mask .top{font-size:10px}
+  .r7-tb.hm-wrap .hm{gap:4px}
+}
+
+/* 照片上的小号灰色说明文字：加深 + 轻投影，避免"看不见" */
+.r7-tb .prog-info .l1,.r7-tb .prog-info .l2{color:#1f3128!important;text-shadow:0 1px 0 rgba(255,255,255,.95)}
+.r7-tb .section-t>span:last-child{color:#25352c!important;text-shadow:0 1px 0 rgba(255,255,255,.95)}
+.section-t>span:last-child{color:#68766e;text-shadow:0 1px 0 rgba(255,255,255,.85)}
+
+/* ================= 第八轮样式：词库管理弹窗「上传文档」 ================= */
+.r8-doc{margin:0 0 10px;padding:10px 12px;border:1px dashed rgba(31,64,48,.28);border-radius:14px;background:rgba(255,255,255,.72)}
+.r8-doc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.r8-open{padding:7px 14px;font-size:13px;white-space:nowrap;width:auto;flex:0 0 auto;min-width:0}
+.r8-tip{font-size:12px;color:#5a6b62;line-height:1.5}
+.r8-panel .btn{max-width:100%}
+.r8-panel{margin-top:10px;padding-top:10px;border-top:1px solid rgba(31,64,48,.14)}
+.r8-row-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r8-type{padding:6px 8px;border:1px solid rgba(31,64,48,.28);border-radius:10px;background:#fff;font-size:12px;color:#26302b;max-width:100%}
+.r8-status{margin-top:9px;font-size:12px;line-height:1.6;color:#41534a;background:rgba(255,255,255,.6);border-radius:10px;padding:7px 9px;white-space:pre-wrap;word-break:break-word}
+.r8-status.err{color:#8f2d24;background:rgba(255,240,238,.86);border:1px solid rgba(170,60,48,.22)}
+.r8-status.ok{color:#1f5038;background:rgba(236,250,242,.86);border:1px solid rgba(45,120,86,.22)}
+.r8-sum{margin-top:8px;font-size:12px;color:#2d3b33}
+.r8-sum b{color:#1d5138;font-weight:800}
+.r8-list{max-height:38vh;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.r8-empty{font-size:12px;color:#66756c;padding:8px 4px}
+.r8-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.82);border:1px solid rgba(31,64,48,.14)}
+.r8-item.dup{background:rgba(247,244,238,.72);border-color:rgba(150,140,120,.24)}
+.r8-pick{padding-top:2px}
+.r8-pick input{width:16px;height:16px;accent-color:#2f6b4d}
+.r8-main{flex:1;min-width:0}
+.r8-line1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.r8-dt{font-family:"Noto Sans Thai","Leelawadee UI","Tahoma",system-ui,sans-serif;font-size:15px;color:#16241d;font-weight:700;word-break:break-word}
+.r8-roman{font-size:12px;color:#4c6a59;font-style:italic;word-break:break-all}
+.r8-kind{font-size:11px;color:#4d5b53;background:rgba(31,64,48,.08);border-radius:999px;padding:1px 7px}
+.r8-zh{font-size:12.5px;color:#33443a;margin-top:3px;line-height:1.5;word-break:break-word}
+.r8-zh i{color:#8a7a5c;font-style:normal}
+.r8-flag{font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap;margin-top:3px}
+.r8-flag.is-new{color:#1c6141;background:rgba(206,240,221,.9)}
+.r8-flag.is-dup{color:#7a6a4d;background:rgba(238,232,220,.9)}
+.r8-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.r8-actions .btn{width:auto;flex:0 0 auto}
+.r8-manual-wrap{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.r8-manual{width:100%;min-height:74px;resize:vertical;border:1px solid rgba(31,64,48,.22);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.6;background:rgba(255,255,255,.92)}
+.r8-manual-wrap .btn{align-self:flex-start;width:auto}
+.r8-chip{background:rgba(213,231,240,.95)!important;color:#1d4356!important}
+
+@media (max-width:520px){
+  .r8-doc{padding:9px 9px}
+  .r8-list{max-height:34vh}
+  .r8-flag{margin-left:auto}
+  .r8-manual{min-height:64px}
+  .r8-status{font-size:11.5px}
+}
+
+@media print{.r8-doc{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -6333,6 +6551,751 @@ r5BindThemePanel=function(){
   });
   return r;
 };
+
+
+/* ================= 第七轮：背景透明度（数值 0–100%） =================
+   旧机制：模块背景 = 白色 linear-gradient(0.72~0.96) + url(照片)，卡片本身又是近实白 → 两层白叠加，
+          无论选淡/中/浓都很白。
+   新机制：照片画在 ::before（轻模糊压细节），白膜画在 ::after（rgba 白 + 可选毛玻璃，0–100% 连续），
+          容器本身与卡片底透明，可读性交给局部半透卡片（热力格、日历格、统计卡、标题胶囊）。
+*/
+
+const R7_PRESET={soft:20,mid:45,strong:75};
+const R7_DEFAULT=15;               /* 报表三件套默认：几乎不叠白，照片原样透出 */
+const R7_DEFAULT_CARD=25;          /* 其它卡片模块默认：极轻白膜 + 毛玻璃，保证文字稳 */
+const R7_HARD=['hm','calendar','stats'];
+function r7DefaultFor(key){return R7_HARD.indexOf(key)>=0?R7_DEFAULT:R7_DEFAULT_CARD;}
+
+function r7Clamp(v){return Math.max(0,Math.min(100,Math.round(v)));}
+function r7MaskNum(v){
+  if(typeof v==='number'&&isFinite(v))return r7Clamp(v);
+  const s=String(v==null?'':v).trim().toLowerCase();
+  if(s===''||s==='auto')return null;
+  if(s==='none')return 0;
+  if(R7_PRESET[s]!=null)return R7_PRESET[s];
+  const n=parseFloat(s);
+  return isFinite(n)?r7Clamp(n):null;
+}
+function r7Cfg(key){
+  if(!store||!store.theme2)return null;
+  store.theme2.bgs=store.theme2.bgs||{};
+  const cfg=store.theme2.bgs[key]||(store.theme2.bgs[key]={img:'',on:true,name:'',mask:r7DefaultFor(key)});
+  const n=r7MaskNum(cfg.mask);
+  cfg.mask=n==null?r7DefaultFor(key):n;
+  return cfg;
+}
+function r7MaskOf(key){const c=r7Cfg(key);const n=c?r7MaskNum(c.mask):null;return n==null?r7DefaultFor(key):n;}
+
+/* ---------- A. 应用背景 ---------- */
+function r7ApplyBgs(){
+  if(!store||!store.theme2)return;
+  const t=store.theme2,bgs=t.bgs||null;
+  if(!bgs)return;
+  R5_BG_MODULES.forEach(mod=>{
+    let el=null;
+    try{el=mod.pick();}catch(e){el=null;}
+    if(!el)return;
+    const cfg=bgs[mod.key]||null;
+    const show=!!cfg&&!!cfg.img&&cfg.on!==false;
+    el.classList.remove('r5-bg');
+    if(el.style.backgroundImage)el.style.backgroundImage='';
+    if(!show){
+      el.classList.remove('r7-tb');
+      el.style.removeProperty('--r7-img');
+      el.style.removeProperty('--r7-mask');
+      delete el.dataset.r7Bg;
+      return;
+    }
+    const m=r7MaskOf(mod.key);
+    el.classList.add('r7-tb');
+    el.dataset.r7Bg=String(m);
+    el.style.setProperty('--r7-img','url("'+cfg.img+'")');
+    el.style.setProperty('--r7-mask','rgba(255,255,255,'+(m/100).toFixed(3)+')');
+  });
+}
+/* 覆盖 r6 的实现（r7 脚本在 r6 之后注入） */
+r5ApplyBgs=r7ApplyBgs;
+
+/* ---------- B. 数据归一化：mask 统一为 0–100 数值 ---------- */
+const r7OrigNormalize=r2NormalizeTheme2;
+r2NormalizeTheme2=function(input){
+  const base=r7OrigNormalize.apply(this,arguments);
+  const src=(input&&typeof input==='object')?input:{};
+  const rawBgs=(src.bgs&&typeof src.bgs==='object')?src.bgs:{};
+  base.bgs=base.bgs||{};
+  const levelDefault=base.maskLevel==='strong'?R7_PRESET.strong:(base.maskLevel==='soft'?R7_PRESET.soft:R7_DEFAULT);
+  R5_BG_MODULES.forEach(mod=>{
+    const baseCfg=base.bgs[mod.key]||{img:'',on:true,name:'',mask:''};
+    const raw=rawBgs[mod.key]||{};
+    /* 优先信任入参里的 mask（数值或旧档位），其次用已归一化的数值，最后回落到本模块默认 */
+    let n=null;
+    if(raw.mask!==undefined&&raw.mask!==null&&String(raw.mask).trim()!=='')n=r7MaskNum(raw.mask);
+    if(n==null&&typeof baseCfg.mask==='number'&&isFinite(baseCfg.mask))n=r7Clamp(baseCfg.mask);
+    if(String(raw.mask)==='none'){
+      /* 旧版「不显示背景」：保留图片但关闭显示，白膜归 0 */
+      baseCfg.on=false;
+      n=0;
+    }
+    if(n==null)n=(R7_HARD.indexOf(mod.key)>=0?R7_DEFAULT:r7DefaultFor(mod.key));
+    baseCfg.mask=r7Clamp(n);
+    baseCfg.on=baseCfg.on!==false;
+    base.bgs[mod.key]=baseCfg;
+  });
+  return base;
+};
+
+/* ---------- C. 设置面板：每模块透明度滑杆 ---------- */
+function r7MaskBlock(key){
+  const cfg=r7Cfg(key)||{mask:r7DefaultFor(key)};
+  const m=r7Clamp(r7MaskNum(cfg.mask)!=null?r7MaskNum(cfg.mask):R7_DEFAULT);
+  const presetBtn=(v,label)=>{
+    const on=Math.abs(m-v)<=1?' on':'';
+    return '<button type="button" class="'+on.trim()+'" data-r7-preset="'+v+'" data-r7-key="'+key+'">'+label+'</button>';
+  };
+  return '<div class="r7-mask" data-r7-block="'+key+'">'
+    +'<div class="top"><span>背景白膜</span><b data-r7-val="'+key+'">'+m+'%</b></div>'
+    +'<input type="range" min="0" max="100" step="1" value="'+m+'" data-r7-bg-mask="'+key+'" aria-label="'+key+' 背景白膜透明度">'
+    +'<div class="presets">'
+    +presetBtn(0,'0%')
+    +presetBtn(R7_PRESET.soft,'淡20')
+    +presetBtn(R7_PRESET.mid,'中45')
+    +presetBtn(R7_PRESET.strong,'浓75')
+    +'</div>'
+    +'<div class="hint">0% = 不叠白，照片原样透出；数值越大文字越稳。</div>'
+    +'</div>';
+}
+const r7OrigRow=r5BgRowHTML;
+r5BgRowHTML=function(mod){
+  let html=r7OrigRow.apply(this,arguments);
+  if(!html)return html;
+  /* 移除第六轮的档位下拉，换成 0–100 滑杆 */
+  html=String(html).replace(/<select data-r5-bg-mask="[^"]*"[\s\S]*?<\/select>/,'');
+  const cfg=(store.theme2.bgs&&store.theme2.bgs[mod.key])||{};
+  /* 报表三件套即使还没配图也显示滑杆（方便先调好再选图） */
+  if(!cfg.img&&R7_HARD.indexOf(mod.key)<0)return html;
+  return html.replace('</div></div>',r7MaskBlock(mod.key)+'</div></div>');
+};
+const r7OrigBind=r5BindThemePanel;
+r5BindThemePanel=function(){
+  const r=r7OrigBind.apply(this,arguments);
+  r7BindMask();
+  return r;
+};
+function r7SyncMaskUI(key,m){
+  const panel=document.getElementById('r2ThemePanel');
+  if(!panel)return;
+  const lab=panel.querySelector('[data-r7-val="'+key+'"]');
+  if(lab)lab.textContent=r7Clamp(m)+'%';
+  const rng=panel.querySelector('input[data-r7-bg-mask="'+key+'"]');
+  if(rng&&parseInt(rng.value,10)!==r7Clamp(m))rng.value=r7Clamp(m);
+  panel.querySelectorAll('[data-r7-preset][data-r7-key="'+key+'"]').forEach(b=>{
+    b.classList.toggle('on',Math.abs(r7Clamp(m)-parseInt(b.dataset.r7Preset,10))<=1);
+  });
+}
+function r7SetMask(key,v){
+  r2EnsureStore();
+  const cfg=r7Cfg(key);
+  if(!cfg)return;
+  cfg.mask=r7Clamp(v);
+  try{save();}catch(e){}
+  r7ApplyBgs();
+  r7SyncMaskUI(key,cfg.mask);
+  try{r5RefreshThemePanel&&r5RefreshThemePanel();}catch(e){}
+  r7BindMask();
+  return cfg.mask;
+}
+function r7BindMask(){
+  const panel=document.getElementById('r2ThemePanel');
+  if(!panel)return;
+  panel.querySelectorAll('input[data-r7-bg-mask]').forEach(inp=>{
+    if(inp.dataset.r7Bound)return;
+    inp.dataset.r7Bound='1';
+    const key=inp.dataset.r7BgMask;
+    const fire=function(){
+      let v=parseInt(inp.value,10);
+      if(!isFinite(v))v=R7_DEFAULT;
+      r7SetMask(key,v);
+    };
+    inp.addEventListener('input',fire);
+    inp.addEventListener('change',fire);
+  });
+  panel.querySelectorAll('[data-r7-preset]').forEach(btn=>{
+    if(btn.dataset.r7Bound)return;
+    btn.dataset.r7Bound='1';
+    btn.addEventListener('click',function(e){
+      e.preventDefault();
+      const key=btn.dataset.r7Key;
+      const v=parseInt(btn.dataset.r7Preset,10);
+      const rng=panel.querySelector('input[data-r7-bg-mask="'+key+'"]');
+      if(rng)rng.value=v;
+      r7SetMask(key,isFinite(v)?v:R7_DEFAULT);
+    });
+  });
+}
+
+/* 顶部「遮罩强度 淡/中/浓」改为全局批量预设：一次把 11 个模块的数值白膜设为 20/45/75 */
+function r7BindBulk(){
+  const panel=document.getElementById('r2ThemePanel');
+  if(!panel)return;
+  panel.querySelectorAll('[data-r5-mask]').forEach(btn=>{
+    btn.dataset.r7Bulk='1';
+    btn.onclick=function(e){
+      e.preventDefault();
+      const lv=btn.dataset.r5Mask;
+      const v=R7_PRESET[lv]!=null?R7_PRESET[lv]:R7_DEFAULT;
+      r2EnsureStore();
+      store.theme2.maskLevel=lv;
+      R5_BG_MODULES.forEach(mod=>{
+        const cfg=r7Cfg(mod.key);
+        if(cfg)cfg.mask=v;
+      });
+      try{save();}catch(e2){}
+      r7ApplyBgs();
+      try{r5RefreshThemePanel&&r5RefreshThemePanel();}catch(e3){}
+      const tick=panel.querySelector('[data-r5-maskseg]');
+      if(tick)tick.querySelectorAll('[data-r5-mask]').forEach(b=>b.classList.toggle('on',b.dataset.r5Mask===lv));
+    };
+  });
+}
+const r7OrigBind2=r7BindMask;
+r7BindMask=function(){const r=r7OrigBind2.apply(this,arguments);try{r7BindBulk();}catch(e){}return r;};
+const r7OrigRefresh2=r5RefreshThemePanel;
+if(typeof r5RefreshThemePanel==='function'){
+  r5RefreshThemePanel=function(){const r=r7OrigRefresh2.apply(this,arguments);try{r7BindBulk();}catch(e){}return r;};
+}
+
+/* ---------- D. 自检：报表白膜是否真的降下来了 ---------- */
+function r7ReportAlpha(){
+  const out={};
+  [['hm','#studyReport .hm-wrap'],['calendar','#studyReport .calendar-card'],['stats','#studyReport .stat-row']].forEach(([k,sel])=>{
+    const el=document.querySelector(sel);
+    out[k]=el?String(el.style.getPropertyValue('--r7-mask')||''):'';
+  });
+  return out;
+}
+
+/* 面板打开时把滑杆值同步一次 */
+const r7OrigRefresh=r5RefreshThemePanel;
+if(typeof r5RefreshThemePanel==='function'){
+  r5RefreshThemePanel=function(){
+    const r=r7OrigRefresh.apply(this,arguments);
+    try{r7BindMask();}catch(e){}
+    return r;
+  };
+}
+
+
+/* ================= 第八轮：泰语词库「上传文档」导入 =================
+   - 入口放在「泰语词库管理」弹窗内（泰语主页的「图片识别」不动）
+   - 支持 PDF（pdf.js，CDN 多源加载 + 失败降级提示）/.docx（mammoth.js）/TXT/MD（原生读取）
+   - 浏览器端解析，不写任何 API Key，不依赖后端
+   - 解析 → 拆分（行 / 句号 / 分号 / 竖线）→ 识别泰文 + 罗马音 + 中文
+   - 与现有词库按「泰文归一化」去重，重复跳过并列清单
+   - 勾选后写入 store.thaiCustom（5 元组，第 5 位标记来源「文档导入」），
+     随本地持久化 / 云同步 / 导入导出一起走
+*/
+const R8_SRC = '文档导入';
+const R8_THAI_RE = /[\u0E01-\u0E5B]/;
+const R8_CDN = {
+  pdf: [
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+    'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
+  ],
+  mammoth: [
+    'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+    'https://unpkg.com/mammoth@1.6.0/mammoth.browser.min.js',
+    'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'
+  ]
+};
+let r8Items = [];
+let r8RawText = '';
+let r8TypeMode = 'auto';
+let r8Busy = false;
+
+/* ---------- 1. 归一化 / 解析 ---------- */
+function r8Norm(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s\p{P}\p{S}]/gu, '')
+    .toLowerCase();
+}
+function r8Clean(s) {
+  return String(s == null ? '' : s).replace(/\u00a0/g, ' ').replace(/[\u0000\ufffc\ufffd]/g, '').trim();
+}
+function r8SplitText(text) {
+  const out = [];
+  String(text == null ? '' : text).replace(/\r\n?/g, '\n').split(/\n/).forEach(line => {
+    const l = r8Clean(line);
+    if (!l) return;
+    let parts = l.split(/\s*[|｜]\s*|[;；。]/).map(s => r8Clean(s)).filter(Boolean);
+    parts = parts.reduce((acc, p) => {
+      const thaiLen = (p.match(/[\u0E01-\u0E5B]/g) || []).length;
+      if (thaiLen >= 26 && /[!?！？]/.test(p)) {
+        p.split(/(?<=[!?！？])\s*/).map(s => r8Clean(s)).filter(Boolean).forEach(s => acc.push(s));
+      } else acc.push(p);
+      return acc;
+    }, []);
+    parts.forEach(p => out.push(p));
+  });
+  return out;
+}
+function r8ExtractEntry(line) {
+  const clean = r8Clean(line);
+  if (!R8_THAI_RE.test(clean)) return null;
+  const thaiM = clean.match(/[\u0E01-\u0E5B][\u0E01-\u0E5B\s]*[\u0E01-\u0E5B]|[\u0E01-\u0E5B]/);
+  if (!thaiM) return null;
+  const thai = thaiM[0].replace(/\s+/g, ' ').trim();
+  const after = clean.slice(thaiM.index + thaiM[0].length);
+  const before = clean.slice(0, thaiM.index);
+  const latinRe = /[A-Za-z][A-Za-z\u00c0-\u024f'’.\- ]{0,40}/;
+  const romanM = after.match(latinRe) || before.match(latinRe);
+  let roman = romanM ? romanM[0].replace(/\s+/g, ' ').replace(/[.,;:]+$/, '').trim() : '';
+  if (roman.length > 32) roman = roman.slice(0, 32).trim();
+  const zhM = clean.match(/[\u4e00-\u9fff][\u4e00-\u9fff\u3400-\u4dbf，、；：？！“”‘’（）()·…\s]*/);
+  let zh = zhM ? zhM[0].replace(/[\s，、；：？！“”‘’（）()·…]+$/, '').trim() : '';
+  return { thai, roman, zh, line: clean };
+}
+function r8ExistingIndex() {
+  const idx = { w: new Set(), s: new Set() };
+  try { thaiBaseWords().forEach(x => idx.w.add(r8Norm(x[0]))); } catch (e) { }
+  try { thaiCustomWords().forEach(x => idx.w.add(r8Norm(x[0]))); } catch (e) { }
+  try { thaiBaseSentences().forEach(x => idx.s.add(r8Norm(x[0]))); } catch (e) { }
+  try { thaiCustomSentences().forEach(x => idx.s.add(r8Norm(x[0]))); } catch (e) { }
+  return idx;
+}
+function r8BuildItems(text, mode) {
+  const existing = r8ExistingIndex();
+  const seen = { w: new Set(), s: new Set() };
+  const items = [];
+  r8SplitText(text).forEach(line => {
+    const e = r8ExtractEntry(line);
+    if (!e) return;
+    const key = r8Norm(e.thai);
+    if (!key) return;
+    const kind = mode === 'w' ? 'w' : (mode === 's' ? 's' : (guessOcrKind(e.thai) || 'w'));
+    const dup = existing[kind].has(key) || seen[kind].has(key);
+    if (!dup) seen[kind].add(key);
+    items.push({ thai: e.thai, roman: e.roman, zh: e.zh, kind, dup, keep: !dup, line: e.line });
+  });
+  r8Items = items;
+  return items;
+}
+
+/* ---------- 2. 弹窗内 UI ---------- */
+function r8InjectUI() {
+  const card = document.querySelector('#thaiLibraryModal .modal-card');
+  if (!card || card.querySelector('[data-r8-doc]')) return;
+  const box = document.createElement('div');
+  box.className = 'r8-doc';
+  box.setAttribute('data-r8-doc', '1');
+  box.innerHTML =
+    '<div class="r8-doc-head">'
+    + '<button type="button" class="btn primary r8-open" data-r8-open>上传文档</button>'
+    + '<span class="r8-tip">PDF / DOCX / TXT / Markdown · 浏览器本地解析，不上传服务器</span>'
+    + '</div>'
+    + '<div class="r8-panel" data-r8-panel hidden>'
+    + '<div class="r8-row-top">'
+    + '<label class="upload-label r8-upload">选择文档<input type="file" accept=".pdf,.docx,.txt,.md,.markdown,.text,text/plain" data-r8-file></label>'
+    + '<select class="r8-type" data-r8-type>'
+    + '<option value="auto">自动判断单词/句子</option>'
+    + '<option value="w">全部作为单词</option>'
+    + '<option value="s">全部作为句子</option>'
+    + '</select>'
+    + '<button type="button" class="btn ghost" data-r8-panel-close>收起</button>'
+    + '</div>'
+    + '<div class="r8-status" data-r8-status>尚未选择文档。</div>'
+    + '<div class="r8-sum" data-r8-sum hidden></div>'
+    + '<div class="r8-list" data-r8-list></div>'
+    + '<div class="r8-actions" data-r8-actions hidden>'
+    + '<button type="button" class="btn ghost" data-r8-checkall>全选 / 全不选</button>'
+    + '<button type="button" class="btn primary" data-r8-import>导入勾选词条</button>'
+    + '</div>'
+    + '<div class="r8-manual-wrap">'
+    + '<textarea class="r8-manual" data-r8-manual placeholder="也可以直接粘贴文本，每行一条：泰文 罗马音 中文释义；不含泰文的行会被忽略。"></textarea>'
+    + '<button type="button" class="btn" data-r8-parse>解析粘贴文本</button>'
+    + '</div>'
+    + '</div>';
+  const tools = card.querySelector('.thai-tools');
+  if (tools && tools.parentNode) tools.parentNode.insertBefore(box, tools.nextSibling);
+  else card.appendChild(box);
+  r8Bind();
+}
+function r8Status(msg, kind) {
+  const el = document.querySelector('[data-r8-status]');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'r8-status' + (kind ? ' ' + kind : '');
+}
+function r8UpdateSum() {
+  const sum = document.querySelector('[data-r8-sum]');
+  const acts = document.querySelector('[data-r8-actions]');
+  if (!r8Items.length) {
+    if (sum) { sum.hidden = true; sum.textContent = ''; }
+    if (acts) acts.hidden = true;
+    return;
+  }
+  const added = r8Items.filter(x => !x.dup).length;
+  const dup = r8Items.filter(x => x.dup).length;
+  if (sum) {
+    sum.hidden = false;
+    sum.innerHTML = '共 <b>' + r8Items.length + '</b> 条候选 · 可新增 <b>' + added + '</b> 条 · 已跳过 <b>' + dup + '</b> 条重复';
+  }
+  if (acts) acts.hidden = false;
+}
+function r8RenderList() {
+  const box = document.querySelector('[data-r8-list]');
+  if (!box) return;
+  if (!r8Items.length) {
+    box.innerHTML = '<div class="r8-empty">没有识别到含泰文的词条。可确认文档内容，或直接粘贴文本再解析。</div>';
+    r8UpdateSum();
+    return;
+  }
+  box.innerHTML = r8Items.map((it, i) =>
+    '<div class="r8-item' + (it.dup ? ' dup' : '') + '">'
+    + '<label class="r8-pick"><input type="checkbox" data-r8-i="' + i + '"' + (it.keep ? ' checked' : '') + (it.dup ? ' disabled' : '') + '/></label>'
+    + '<div class="r8-main">'
+    + '<div class="r8-line1"><span class="r8-dt">' + esc(it.thai) + '</span>'
+    + (it.roman ? '<span class="r8-roman">' + esc(it.roman) + '</span>' : '')
+    + '<span class="r8-kind">' + (it.kind === 'w' ? '单词' : '句子') + '</span></div>'
+    + '<div class="r8-zh">' + (it.zh ? esc(it.zh) : '<i>中文释义待补充</i>') + '</div>'
+    + '</div>'
+    + '<span class="r8-flag ' + (it.dup ? 'is-dup' : 'is-new') + '">' + (it.dup ? '重复' : '新增') + '</span>'
+    + '</div>'
+  ).join('');
+  box.querySelectorAll('[data-r8-i]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const i = parseInt(inp.dataset.r8I, 10);
+      if (r8Items[i]) r8Items[i].keep = !!inp.checked;
+      r8UpdateSum();
+    });
+  });
+  r8UpdateSum();
+}
+function r8Bind() {
+  const root = document.querySelector('[data-r8-doc]');
+  if (!root) return;
+  const openBtn = root.querySelector('[data-r8-open]');
+  const panel = root.querySelector('[data-r8-panel]');
+  if (openBtn && !openBtn.dataset.r8Bound) {
+    openBtn.dataset.r8Bound = '1';
+    openBtn.addEventListener('click', () => {
+      if (panel) panel.hidden = !panel.hidden;
+    });
+  }
+  const closeBtn = root.querySelector('[data-r8-panel-close]');
+  if (closeBtn && !closeBtn.dataset.r8Bound) {
+    closeBtn.dataset.r8Bound = '1';
+    closeBtn.addEventListener('click', () => { if (panel) panel.hidden = true; });
+  }
+  const file = root.querySelector('[data-r8-file]');
+  if (file && !file.dataset.r8Bound) {
+    file.dataset.r8Bound = '1';
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (f) r8HandleFile(f);
+    });
+  }
+  const typeSel = root.querySelector('[data-r8-type]');
+  if (typeSel && !typeSel.dataset.r8Bound) {
+    typeSel.dataset.r8Bound = '1';
+    typeSel.addEventListener('change', () => {
+      r8TypeMode = typeSel.value;
+      if (r8RawText) {
+        r8BuildItems(r8RawText, r8TypeMode);
+        r8RenderList();
+        r8Status('已按「' + typeSel.options[typeSel.selectedIndex].text + '」重新解析 ' + r8Items.length + ' 条候选。');
+      }
+    });
+  }
+  const parseBtn = root.querySelector('[data-r8-parse]');
+  if (parseBtn && !parseBtn.dataset.r8Bound) {
+    parseBtn.dataset.r8Bound = '1';
+    parseBtn.addEventListener('click', () => {
+      const ta = root.querySelector('[data-r8-manual]');
+      const txt = ta ? ta.value : '';
+      if (!txt.trim()) { r8Status('请先粘贴含泰文的文本。', 'err'); return; }
+      r8RawText = txt;
+      r8BuildItems(txt, r8TypeMode);
+      r8RenderList();
+      r8Status('解析完成：识别到 ' + r8Items.length + ' 条含泰文的候选。');
+    });
+  }
+  const checkBtn = root.querySelector('[data-r8-checkall]');
+  if (checkBtn && !checkBtn.dataset.r8Bound) {
+    checkBtn.dataset.r8Bound = '1';
+    checkBtn.addEventListener('click', () => {
+      const addable = r8Items.filter(x => !x.dup);
+      const allOn = addable.every(x => x.keep);
+      addable.forEach(x => { x.keep = !allOn; });
+      const box = root.querySelector('[data-r8-list]');
+      if (box) box.querySelectorAll('[data-r8-i]').forEach(inp => {
+        const i = parseInt(inp.dataset.r8I, 10);
+        if (r8Items[i] && !r8Items[i].dup) inp.checked = r8Items[i].keep;
+      });
+      r8UpdateSum();
+    });
+  }
+  const importBtn = root.querySelector('[data-r8-import]');
+  if (importBtn && !importBtn.dataset.r8Bound) {
+    importBtn.dataset.r8Bound = '1';
+    importBtn.addEventListener('click', r8DoImport);
+  }
+}
+
+/* ---------- 3. 文档解析 ---------- */
+function r8LoadOne(url, test) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    let done = false;
+    const to = setTimeout(() => { if (!done) { done = true; s.remove(); reject(new Error('timeout')); } }, 20000);
+    s.onload = () => {
+      if (done) return;
+      clearTimeout(to);
+      const v = test();
+      if (v) { done = true; resolve(v); } else { s.remove(); done = true; reject(new Error('bad script')); }
+    };
+    s.onerror = () => { if (done) return; clearTimeout(to); done = true; s.remove(); reject(new Error('load error')); };
+    document.head.appendChild(s);
+  });
+}
+async function r8EnsurePdf() {
+  if (window.pdfjsLib && window.pdfjsLib.getDocument) return window.pdfjsLib;
+  let used = '';
+  for (const u of R8_CDN.pdf) {
+    try { await r8LoadOne(u, () => window.pdfjsLib && window.pdfjsLib.getDocument); used = u; break; } catch (e) { }
+  }
+  if (!window.pdfjsLib || !window.pdfjsLib.getDocument) throw new Error('pdf.js load failed');
+  try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = (used || R8_CDN.pdf[0]).replace('pdf.min.js', 'pdf.worker.min.js'); } catch (e) { }
+  return window.pdfjsLib;
+}
+async function r8EnsureMammoth() {
+  if (window.mammoth && window.mammoth.extractRawText) return window.mammoth;
+  for (const u of R8_CDN.mammoth) {
+    try { await r8LoadOne(u, () => window.mammoth && window.mammoth.extractRawText); break; } catch (e) { }
+  }
+  if (!window.mammoth || !window.mammoth.extractRawText) throw new Error('mammoth load failed');
+  return window.mammoth;
+}
+function r8ReadFileText(file) {
+  if (file && typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(r.error || new Error('read error'));
+    r.readAsText(file, 'utf-8');
+  });
+}
+function r8ReadFileBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error || new Error('read error'));
+    r.readAsArrayBuffer(file);
+  });
+}
+async function r8HandleFile(file) {
+  if (r8Busy) return;
+  r8Busy = true;
+  try {
+    const name = file.name || '';
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    const sizeMB = (file.size || 0) / 1048576;
+    r8Items = [];
+    r8RawText = '';
+    r8RenderList();
+    if (sizeMB > 6) {
+      r8Status('文件 ' + sizeMB.toFixed(1) + 'MB 偏大，建议先精简到 6MB 以内再导入。', 'err');
+      return;
+    }
+    if (ext === 'doc') {
+      r8Status('旧版 .doc 暂不支持（二进制格式无法在浏览器可靠解析）。请在 Word / WPS 里「另存为 .docx」后重新上传。', 'err');
+      return;
+    }
+    let text = '';
+    if (ext === 'pdf') {
+      r8Status('正在加载 PDF 解析库（pdf.js）并读取文本…');
+      let lib;
+      try { lib = await r8EnsurePdf(); }
+      catch (e) {
+        r8Status('PDF 解析库（pdf.js）加载失败：需要联网从 CDN 获取。可以 ①检查网络后重试；②把 PDF 另存为 TXT / DOCX 再上传；③扫描版图片型 PDF 请用泰语主页的「图片识别」。', 'err');
+        return;
+      }
+      let buf;
+      try { buf = await r8ReadFileBuffer(file); } catch (e) { r8Status('读取 PDF 失败：' + e.message, 'err'); return; }
+      let pdf;
+      try {
+        pdf = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+      } catch (e) {
+        r8Status('PDF 打开失败（' + (e && e.message ? e.message : '未知错误') + '）。若为加密或图片型 PDF，请另存为 TXT/DOCX 或改用「图片识别」OCR。', 'err');
+        return;
+      }
+      const pages = Math.min(pdf.numPages, 60);
+      const chunks = [];
+      for (let i = 1; i <= pages; i++) {
+        r8Status('正在读取 PDF 第 ' + i + ' / ' + pages + ' 页…');
+        try {
+          const pg = await pdf.getPage(i);
+          const tc = await pg.getTextContent();
+          /* 按 y 坐标聚成「行」，避免整页被拼成一段导致只识别到第一条 */
+          const byY = new Map();
+          (tc.items || []).forEach(it => {
+            if (!it || typeof it.str !== 'string' || !it.str.trim()) return;
+            const tr = it.transform || [1, 0, 0, 1, 0, 0];
+            const y = Math.round(tr[5] / 3) * 3;
+            if (!byY.has(y)) byY.set(y, []);
+            byY.get(y).push({ x: tr[4], s: it.str });
+          });
+          const lines = Array.from(byY.entries())
+            .sort((a, b) => b[0] - a[0])
+            .map(pair => pair[1].sort((a, b) => a.x - b.x).map(o => o.s).join(' '));
+          chunks.push(lines.join('\n'));
+        } catch (e) { }
+      }
+      text = chunks.join('\n');
+      const bare = text.replace(/\s/g, '');
+      if (bare.length < pages * 8) {
+        r8Status('这份 PDF 几乎没有可取出的文字（共 ' + pdf.numPages + ' 页），大概率是扫描件/图片型 PDF。请到泰语主页用「图片识别」做 OCR，或先转换为文字版 PDF。', 'err');
+        return;
+      }
+    } else if (ext === 'docx') {
+      r8Status('正在加载 DOCX 解析库（mammoth.js）…');
+      let mm;
+      try { mm = await r8EnsureMammoth(); }
+      catch (e) {
+        r8Status('DOCX 解析库（mammoth.js）加载失败：需要联网从 CDN 获取。可以 ①检查网络后重试；②把文档另存为 TXT 后上传。', 'err');
+        return;
+      }
+      let buf;
+      try { buf = await r8ReadFileBuffer(file); } catch (e) { r8Status('读取 DOCX 失败：' + e.message, 'err'); return; }
+      try {
+        const res = await mm.extractRawText({ arrayBuffer: buf });
+        text = (res && res.value) || '';
+      } catch (e) {
+        r8Status('DOCX 解析失败（' + (e && e.message ? e.message : '未知错误') + '）。可另存为 TXT 后重试。', 'err');
+        return;
+      }
+    } else if (['txt', 'md', 'markdown', 'text', 'csv'].indexOf(ext) >= 0 || (file.type || '').indexOf('text/') === 0) {
+      r8Status('正在读取文本…');
+      try { text = await r8ReadFileText(file); } catch (e) { r8Status('读取文本失败：' + e.message, 'err'); return; }
+    } else {
+      r8Status('不支持的文件类型「' + (ext || '未知') + '」。请用 PDF / DOCX / TXT / Markdown。', 'err');
+      return;
+    }
+    if (!text || !R8_THAI_RE.test(text)) {
+      r8Status('文档里没有检测到泰文字符。请确认文档内容含泰语；若是图片/扫描件，请用「图片识别」。', 'err');
+      return;
+    }
+    r8RawText = text;
+    r8BuildItems(text, r8TypeMode);
+    r8RenderList();
+    const added = r8Items.filter(x => !x.dup).length;
+    const dup = r8Items.filter(x => x.dup).length;
+    r8Status('解析完成（' + name + '）：识别 ' + r8Items.length + ' 条含泰文的候选，可新增 ' + added + ' 条，已跳过 ' + dup + ' 条重复。勾选后点「导入勾选词条」。');
+  } finally {
+    r8Busy = false;
+  }
+}
+
+/* ---------- 4. 写入词库 ---------- */
+function r8DoImport() {
+  const picked = r8Items.filter(x => x.keep && !x.dup);
+  if (!picked.length) { alert('没有勾选可新增的词条。'); return; }
+  if (!store.thaiCustom) store.thaiCustom = { w: [], s: [] };
+  if (!Array.isArray(store.thaiCustom.w)) store.thaiCustom.w = [];
+  if (!Array.isArray(store.thaiCustom.s)) store.thaiCustom.s = [];
+  const existing = r8ExistingIndex();
+  let added = 0, skipped = 0;
+  picked.forEach(it => {
+    const key = r8Norm(it.thai);
+    const kind = it.kind === 's' ? 's' : 'w';
+    if (!key || existing[kind].has(key)) { skipped++; return; }
+    const note = kind === 'w'
+      ? '文档导入；已自动拆分泰文/罗马音/中文，建议核对拼写与声调。'
+      : '文档导入；已自动拆句，建议核对断句与翻译。';
+    store.thaiCustom[kind].push([it.thai, it.roman || '', it.zh || '待补充', note, R8_SRC]);
+    existing[kind].add(key);
+    added++;
+  });
+  try { save(); } catch (e) { }
+  try { renderThai(); } catch (e) { }
+  try { renderLibrary(); } catch (e) { }
+  r8Status('已导入 ' + added + ' 条' + (skipped ? '，另有 ' + skipped + ' 条因重复被跳过' : '') + '。新词条已标记来源「文档导入」，可在列表里编辑/删除/播放发音。');
+  r8Items = r8Items.filter(x => x.dup);
+  r8RenderList();
+  if (!r8Items.length) { r8Items = []; r8UpdateSum(); }
+}
+
+/* ---------- 5. 词库列表标注来源 / 编辑后保留来源 ---------- */
+function r8TagSources() {
+  const el = document.getElementById('libraryList');
+  if (!el) return;
+  const map = {};
+  try {
+    thaiCustomWords().forEach(x => { if (x && x[4]) map['w' + r8Norm(x[0])] = x[4]; });
+    thaiCustomSentences().forEach(x => { if (x && x[4]) map['s' + r8Norm(x[0])] = x[4]; });
+  } catch (e) { return; }
+  const isSent = (typeof libMode !== 'undefined') && libMode === 'sentence';
+  el.querySelectorAll('.dict-row').forEach(row => {
+    const dt = row.querySelector('.dt');
+    const chip = row.querySelector('.chip');
+    if (!dt || !chip) return;
+    const src = map[(isSent ? 's' : 'w') + r8Norm(dt.textContent)];
+    if (src) { chip.textContent = src; chip.classList.add('r8-chip'); }
+    else { chip.classList.remove('r8-chip'); }
+  });
+}
+const r8OrigRenderLibrary = renderLibrary;
+renderLibrary = function () {
+  const r = r8OrigRenderLibrary.apply(this, arguments);
+  try { r8TagSources(); } catch (e) { }
+  return r;
+};
+const r8OrigSaveThaiEdit = saveThaiEdit;
+saveThaiEdit = function () {
+  const arr = thaiEditMode === 'w' ? thaiCustomWords() : thaiCustomSentences();
+  const prev = thaiEditIndex >= 0 ? arr[thaiEditIndex] : null;
+  const r = r8OrigSaveThaiEdit.apply(this, arguments);
+  if (prev && prev[4]) {
+    const arr2 = thaiEditMode === 'w' ? thaiCustomWords() : thaiCustomSentences();
+    if (arr2[thaiEditIndex] && !arr2[thaiEditIndex][4]) arr2[thaiEditIndex][4] = prev[4];
+    try { save(); } catch (e) { }
+    try { renderLibrary(); } catch (e) { }
+  }
+  return r;
+};
+const r8OrigOpenThaiEdit = openThaiEdit;
+openThaiEdit = function (mode, index, preset) {
+  const r = r8OrigOpenThaiEdit.apply(this, arguments);
+  try {
+    const noteEl = document.getElementById('teNote');
+    if (noteEl && index >= 0) {
+      const arr = mode === 'w' ? thaiCustomWords() : thaiCustomSentences();
+      const row = arr[index];
+      if (row && row[4]) {
+        noteEl.setAttribute('placeholder', '来源：' + row[4] + '（保存后来源标记会保留）');
+      } else {
+        noteEl.setAttribute('placeholder', '发音、声调、用法或例句');
+      }
+    }
+  } catch (e) { }
+  return r;
+};
+
+/* ---------- 6. 打开弹窗时注入 UI ---------- */
+function r8EnsureUI() {
+  try { r8InjectUI(); } catch (e) { }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', r8EnsureUI);
+else r8EnsureUI();
+(function () {
+  const btn = document.getElementById('thaiLibrary');
+  if (btn) btn.addEventListener('click', () => { setTimeout(r8EnsureUI, 0); });
+})();
+r8EnsureUI();
 
 
 document.addEventListener('click',e=>{
