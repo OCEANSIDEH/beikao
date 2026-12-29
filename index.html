@@ -1384,6 +1384,51 @@ body[data-brand="custom"]{--brand:var(--brand-custom,#2f6f4d);--brand-soft:#e7f1
 
 @media print{.r8-doc{display:none!important}}
 
+/* ================= 第九轮：标记库附件知识点样式 ================= */
+.r9-mode-seg{margin:2px 0 10px;padding:8px 10px;border:1px solid rgba(31,64,48,.16);border-radius:12px;background:rgba(255,255,255,.7)}
+.r9-mode-title{font-size:12px;font-weight:800;color:#2f4638;margin-bottom:6px}
+.r9-mode-btns{display:flex;gap:8px;flex-wrap:wrap}
+.r9-mode-btn{flex:1;min-width:180px;border:1px solid #cfdcd3;background:#fff;color:#45614f;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.r9-mode-btn.on{background:#2f6b4d;color:#fff;border-color:#2f6b4d}
+
+.r9-attach-panel{margin:6px 0 10px}
+.r9-tip{font-size:12px;color:#56665c;line-height:1.6;margin-bottom:8px}
+.r9-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.r9-file-label{display:inline-flex;align-items:center;justify-content:center;border:1px dashed #b9c9bd;background:#f7faf7;color:#476a55;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.r9-file-label input{display:none}
+.r9-file-count{font-size:12px;color:#5d6b63}
+.r9-list{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto}
+.r9-empty{font-size:12px;color:#7a887f;padding:6px 2px}
+.r9-item{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid rgba(31,64,48,.14);border-radius:11px;background:rgba(255,255,255,.9)}
+.r9-ic{font-size:18px;line-height:1.4}
+.r9-main{flex:1;min-width:0}
+.r9-name{font-size:13px;font-weight:700;color:#1d2c23;word-break:break-all}
+.r9-meta{font-size:11px;color:#6a7a70;margin:2px 0 5px}
+.r9-detail{width:100%;border:1px solid #dbe4dd;border-radius:8px;padding:6px 9px;font-size:12px;background:#fff;color:#26302b}
+.r9-actions{display:flex;gap:8px;margin-top:10px}
+
+/* 卡片上的附件行 */
+.r9-attach{display:flex;align-items:center;gap:9px;margin:7px 0 3px;padding:8px 10px;border:1px solid rgba(31,64,48,.14);border-radius:11px;background:rgba(244,248,245,.9)}
+.r9-attach .r9-main{flex:1;min-width:0}
+.r9-attach .r9-name{font-size:12.5px}
+.r9-acts{display:flex;gap:6px;flex:0 0 auto}
+.r9-badge{background:#e8f1ff;color:#23496e}
+a.kb-op{text-decoration:none;display:inline-block}
+
+/* 预览弹窗 */
+.r9-preview-card{max-width:860px}
+.r9-preview-body{min-height:56vh;display:flex;align-items:center;justify-content:center}
+.r9-preview-img{max-width:100%;max-height:72vh;border-radius:10px;object-fit:contain}
+.r9-preview-iframe{width:100%;height:72vh;border:1px solid #dde5de;border-radius:10px}
+.r9-preview-note{text-align:center;color:#56665c;font-size:13px;line-height:1.8;padding:30px 10px}
+
+@media (max-width:520px){
+  .r9-mode-btn{min-width:0;flex:1 1 100%}
+  .r9-item{flex-wrap:wrap}
+  .r9-acts{flex:1 1 100%;justify-content:flex-end}
+  .r9-preview-iframe{height:60vh}
+}
+
 </style>
 </head>
 <body>
@@ -7296,6 +7341,404 @@ else r8EnsureUI();
   if (btn) btn.addEventListener('click', () => { setTimeout(r8EnsureUI, 0); });
 })();
 r8EnsureUI();
+
+
+/* ================= 第九轮：标记库附件知识点（模式 B） =================
+   现有上传弹窗：科目选择 + 模式 A「提取文字 / OCR」（保留原流程，不改）。
+   新增模式 B「直接存为附件知识点」：文件不解析，读成 dataURL 存为一条知识点，
+   卡片显示文件名 / 类型 / 大小 / 预览 / 下载；可编辑、删除、标重要/难点，
+   纳入本地持久化、云同步 payload、导入导出与归一化。
+*/
+const R9_LIMIT = 5 * 1024 * 1024;            // 单文件 5MB
+const R9_QUOTA_SAFE = 4.6 * 1024 * 1024;      // localStorage 安全水位
+let r9Mode = 'A';
+let r9Files = [];                            // {name,mime,size,detail,dataUrl,ok}
+
+function r9CleanAttach(a) {
+  if (!a || typeof a !== 'object') return null;
+  const dataUrl = String(a.dataUrl || '');
+  if (!/^data:/.test(dataUrl)) return null;
+  return {
+    name: String(a.name || '附件'),
+    mime: String(a.mime || ''),
+    size: Number(a.size) || dataUrl.length,
+    dataUrl: dataUrl
+  };
+}
+function r9FormatSize(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+function r9AttachIcon(mime, name) {
+  if (/^image\//.test(mime)) return '🖼';
+  if (/pdf/i.test(mime) || /\.pdf$/i.test(name)) return '📕';
+  if (/word|docx?|officedocument/i.test(mime + ' ' + name)) return '📘';
+  if (/text|markdown|csv/i.test(mime + ' ' + name)) return '📄';
+  return '📎';
+}
+
+/* ---------- 1. 注入弹窗 UI（模式切换 + 附件面板 + 预览弹窗） ---------- */
+function r9InjectUI() {
+  const modal = document.getElementById('kbImportModal');
+  if (!modal || modal.querySelector('[data-r9-mode]')) return;
+  /* 模式切换 */
+  const seg = document.createElement('div');
+  seg.className = 'r9-mode-seg';
+  seg.setAttribute('data-r9-mode', '1');
+  seg.innerHTML =
+    '<div class="r9-mode-title">导入模式</div>'
+    + '<div class="r9-mode-btns">'
+    + '<button type="button" class="r9-mode-btn on" data-r9-mode-btn="A">A 提取文字 / OCR</button>'
+    + '<button type="button" class="r9-mode-btn" data-r9-mode-btn="B">B 存为附件知识点（不提取文字）</button>'
+    + '</div>';
+  const card = modal.querySelector('.modal-card') || modal;
+  const head = modal.querySelector('.modal-head');
+  const ref = head ? head.nextElementSibling : null;
+  if (ref) card.insertBefore(seg, ref);
+  else card.appendChild(seg);
+
+  /* 模式 B 面板 */
+  const panel = document.createElement('div');
+  panel.className = 'r9-attach-panel';
+  panel.setAttribute('data-r9-panel', '1');
+  panel.hidden = true;
+  panel.innerHTML =
+    '<div class="r9-tip">选择一个或多个文件（PDF / Word / TXT / Markdown / 图片），不解析文字，每个文件直接存为一条附件知识点；单文件 ≤ 5MB。</div>'
+    + '<div class="r9-row">'
+    + '<label class="r9-file-label">选择附件<input type="file" id="r9AttachFile" multiple accept="image/*,.pdf,.txt,.md,.markdown,.docx,.png,.jpg,.jpeg,.webp,.bmp"></label>'
+    + '<span class="r9-file-count" id="r9AttachCount"></span>'
+    + '</div>'
+    + '<div class="r9-list" id="r9AttachList"></div>'
+    + '<div class="r9-actions" id="r9AttachActions" hidden>'
+    + '<button type="button" class="knowledge-btn" id="r9AttachSave" style="flex:1">保存附件条目到题库</button>'
+    + '</div>';
+  const items = modal.querySelector('#kbImportItems');
+  if (items) card.insertBefore(panel, items);
+  else card.appendChild(panel);
+
+  /* 预览弹窗（挂到 body） */
+  if (!document.getElementById('r9AttachModal')) {
+    const pv = document.createElement('div');
+    pv.className = 'thai-modal';
+    pv.id = 'r9AttachModal';
+    pv.innerHTML =
+      '<div class="modal-card r9-preview-card">'
+      + '<div class="modal-head"><h3 id="r9PreviewTitle">附件预览</h3><button type="button" class="modal-close" data-close="r9AttachModal" aria-label="关闭">×</button></div>'
+      + '<div class="r9-preview-body" id="r9PreviewBody"></div>'
+      + '</div>';
+    document.body.appendChild(pv);
+  }
+  r9BindUI();
+}
+
+function r9ModeA() {
+  const parse = document.getElementById('kbParseBtn');
+  return {
+    text: document.getElementById('kbImportText'),
+    parse: parse,
+    ocr: document.getElementById('kbOcrBtn'),
+    preview: document.getElementById('kbPreviewWrap'),
+    items: document.getElementById('kbImportItems'),
+    saveRow: document.getElementById('kbImportSaveRow'),
+    tip: document.getElementById('kbImportTip'),
+    fileInput: document.getElementById('kbImportFile'),
+    actions: parse ? parse.parentElement : null
+  };
+}
+function r9SetMode(m) {
+  r9Mode = m === 'B' ? 'B' : 'A';
+  document.querySelectorAll('[data-r9-mode-btn]').forEach(b => {
+    b.classList.toggle('on', b.dataset.r9ModeBtn === r9Mode);
+  });
+  const a = r9ModeA();
+  const panel = document.querySelector('[data-r9-panel]');
+  const showA = r9Mode === 'A';
+  if (a.text) a.text.closest('.form-grid').style.display = showA ? '' : 'none';
+  if (a.parse) a.parse.style.display = showA ? '' : 'none';
+  if (a.ocr) a.ocr.style.display = showA ? '' : 'none';
+  if (a.preview) a.preview.style.display = showA ? '' : 'none';
+  if (a.items) a.items.style.display = showA ? '' : 'none';
+  if (a.saveRow) a.saveRow.style.display = showA ? '' : 'none';
+  if (a.tip) a.tip.style.display = showA ? '' : 'none';
+  if (a.fileInput) a.fileInput.style.display = showA ? '' : 'none';
+  if (a.actions) a.actions.style.display = showA ? '' : 'none';
+  if (panel) panel.hidden = (r9Mode !== 'B');
+}
+
+function r9BindUI() {
+  const modal = document.getElementById('kbImportModal');
+  if (!modal || modal.dataset.r9Bound) return;
+  modal.dataset.r9Bound = '1';
+  modal.querySelectorAll('[data-r9-mode-btn]').forEach(b => {
+    b.addEventListener('click', () => r9SetMode(b.dataset.r9ModeBtn));
+  });
+  const file = document.getElementById('r9AttachFile');
+  if (file) file.addEventListener('change', r9HandleAttachFiles);
+  const save = document.getElementById('r9AttachSave');
+  if (save) save.addEventListener('click', r9SaveAttachments);
+  document.addEventListener('click', e => {
+    const p = e.target.closest('[data-r9-preview]');
+    if (p) { e.preventDefault(); r9OpenPreview(p.dataset.r9Preview); return; }
+    const close = e.target.closest('[data-close="r9AttachModal"]');
+    if (close) closeModal('r9AttachModal');
+  });
+}
+
+/* ---------- 2. 附件选择 / 预览清单 ---------- */
+function r9ReadDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(r.error || new Error('读取失败'));
+    r.readAsDataURL(file);
+  });
+}
+async function r9HandleAttachFiles() {
+  const input = document.getElementById('r9AttachFile');
+  if (!input) return;
+  const prog = document.getElementById('kbImportProgress');
+  const files = Array.from(input.files || []);
+  for (const f of files) {
+    if (/\.doc$/i.test(f.name)) {
+      if (prog) prog.textContent = '跳过「' + f.name + '」：旧版 .doc 不支持，请另存为 .docx 或改用模式 A 提取文字。';
+      continue;
+    }
+    if (f.size > R9_LIMIT) {
+      if (prog) prog.textContent = '「' + f.name + '」' + r9FormatSize(f.size) + ' 超过 5MB 限制，已拒绝；请压缩后再上传，或改用模式 A。';
+      continue;
+    }
+    try {
+      const dataUrl = await r9ReadDataURL(f);
+      r9Files.push({ name: f.name, mime: f.type || (f.name.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'), size: f.size, detail: '', dataUrl, ok: true });
+    } catch (e) {
+      if (prog) prog.textContent = '读取「' + f.name + '」失败：' + (e.message || e);
+    }
+  }
+  input.value = '';
+  r9RenderAttachList();
+}
+function r9RenderAttachList() {
+  const list = document.getElementById('r9AttachList');
+  const count = document.getElementById('r9AttachCount');
+  const acts = document.getElementById('r9AttachActions');
+  if (!list) return;
+  if (!r9Files.length) {
+    list.innerHTML = '<div class="r9-empty">还没有选择附件。</div>';
+    if (count) count.textContent = '';
+    if (acts) acts.hidden = true;
+    return;
+  }
+  if (count) count.textContent = '已选 ' + r9Files.length + ' 个';
+  list.innerHTML = r9Files.map((f, i) =>
+    '<div class="r9-item">'
+    + '<span class="r9-ic">' + r9AttachIcon(f.mime, f.name) + '</span>'
+    + '<div class="r9-main">'
+    + '<div class="r9-name">' + esc(f.name) + '</div>'
+    + '<div class="r9-meta">' + r9FormatSize(f.size) + (f.mime ? ' · ' + esc(f.mime) : '') + '</div>'
+    + '<input type="text" class="r9-detail" data-r9-detail="' + i + '" placeholder="备注（可选，会写进知识点正文）" value="' + esc(f.detail) + '">'
+    + '</div>'
+    + '<button type="button" class="kb-op del" data-r9-remove="' + i + '">移除</button>'
+    + '</div>'
+  ).join('');
+  list.querySelectorAll('[data-r9-detail]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.dataset.r9Detail, 10);
+      if (r9Files[i]) r9Files[i].detail = inp.value.trim();
+    });
+  });
+  list.querySelectorAll('[data-r9-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.dataset.r9Remove, 10);
+      r9Files.splice(i, 1);
+      r9RenderAttachList();
+    });
+  });
+  if (acts) acts.hidden = false;
+}
+
+/* ---------- 3. 保存附件条目 ---------- */
+function r9QuotaHeadroom() {
+  try {
+    const raw = localStorage.getItem(KEY) || '';
+    return Math.max(0, R9_QUOTA_SAFE - raw.length);
+  } catch (e) { return R9_QUOTA_SAFE; }
+}
+function r9SaveAttachments() {
+  const sub = document.getElementById('kbImportSubject').value || 'arch';
+  const chosen = r9Files.filter(f => f.ok);
+  if (!chosen.length) { alert('没有可保存的附件。'); return; }
+  const totalBase64 = chosen.reduce((s, f) => s + f.dataUrl.length, 0);
+  if (totalBase64 > r9QuotaHeadroom()) {
+    alert('附件体积较大，继续保存可能写爆本机存储（localStorage）。请减少附件数量 / 压缩文件后再保存，或改用模式 A 只存文字要点。');
+    return;
+  }
+  let saved = 0;
+  try {
+    chosen.forEach(f => {
+      const note = f.detail ? f.detail + '（附件：' + f.name + '，' + r9FormatSize(f.size) + '）'
+        : '附件：' + f.name + '（' + r9FormatSize(f.size) + '）';
+      kbUpsert(sub, {
+        title: f.name,
+        content: note,
+        tag: '附件',
+        source: '文件附件',
+        attachment: { name: f.name, mime: f.mime, size: f.size, dataUrl: f.dataUrl }
+      }, null);
+      saved++;
+    });
+  } catch (e) {
+    alert('保存失败（存储空间不足或被浏览器拒绝）：' + (e && e.message ? e.message : e) + '。请压缩附件或改用模式 A。');
+    return;
+  }
+  r9Files = [];
+  closeModal('kbImportModal');
+  alert('已保存 ' + saved + ' 条附件知识点到「' + KB_SUBJECTS[sub].label + '」。');
+}
+
+/* ---------- 4. 卡片：附件行 ---------- */
+function r9AttachRow(it) {
+  const a = it.attachment;
+  const mime = a.mime || '';
+  const canPreview = /^image\//.test(mime) || /pdf/i.test(mime) || /\.pdf$/i.test(a.name);
+  return '<div class="r9-attach">'
+    + '<span class="r9-ic">' + r9AttachIcon(mime, a.name) + '</span>'
+    + '<div class="r9-main">'
+    + '<div class="r9-name">' + esc(a.name) + '</div>'
+    + '<div class="r9-meta">' + r9FormatSize(a.size) + '</div>'
+    + '</div>'
+    + '<span class="r9-acts">'
+    + (canPreview ? '<button type="button" class="kb-op" data-r9-preview="' + esc(it.id) + '">预览</button>' : '')
+    + '<a class="kb-op" href="' + a.dataUrl + '" download="' + esc(a.name) + '">下载</a>'
+    + '</span></div>';
+}
+function r9FindItem(id) {
+  for (const sub of ['arch', 'gk', 'thai']) {
+    const it = kbAll(sub).find(x => x.id === id);
+    if (it) return { sub, it };
+  }
+  return null;
+}
+function r9OpenPreview(id) {
+  const found = r9FindItem(id);
+  if (!found || !found.it.attachment) return;
+  const a = found.it.attachment;
+  const body = document.getElementById('r9PreviewBody');
+  const title = document.getElementById('r9PreviewTitle');
+  if (title) title.textContent = a.name;
+  if (!body) return;
+  const mime = a.mime || '';
+  if (/^image\//.test(mime)) {
+    body.innerHTML = '<img class="r9-preview-img" src="' + a.dataUrl + '" alt="' + esc(a.name) + '">';
+  } else if (/pdf/i.test(mime) || /\.pdf$/i.test(a.name)) {
+    body.innerHTML = '<iframe class="r9-preview-iframe" src="' + a.dataUrl + '" title="PDF 预览"></iframe>';
+  } else {
+    body.innerHTML = '<div class="r9-preview-note">该类型无法在内嵌预览中打开，请点卡片上的「下载」查看。<div class="r9-meta">' + r9FormatSize(a.size) + ' · ' + esc(mime || '未知类型') + '</div></div>';
+  }
+  document.getElementById('r9AttachModal').classList.add('show');
+}
+
+/* ---------- 5. 数据链路：归一化 / 汇总 / 编辑保留附件 ---------- */
+const r9OrigNormKb = normalizeKb;
+normalizeKb = function (input) {
+  const out = r9OrigNormKb.apply(this, arguments);
+  ['arch', 'gk', 'thai'].forEach(s => {
+    const srcAdded = (input && input[s] && Array.isArray(input[s].added)) ? input[s].added : [];
+    const srcMap = {};
+    srcAdded.forEach(x => { if (x && x.id) srcMap[String(x.id)] = x; });
+    out[s].added.forEach(a => {
+      const srcA = srcMap[a.id];
+      if (srcA && srcA.attachment) a.attachment = r9CleanAttach(srcA.attachment);
+    });
+  });
+  return out;
+};
+
+const r9OrigKbAll = kbAll;
+kbAll = function (sub) {
+  const out = r9OrigKbAll.apply(this, arguments);
+  const st = store.kb && store.kb[sub];
+  if (st && Array.isArray(st.added)) {
+    st.added.forEach(a => {
+      if (a && a.attachment) {
+        const it = out.find(x => x.id === a.id);
+        if (it && !it.attachment) it.attachment = r9CleanAttach(a.attachment);
+      }
+    });
+  }
+  return out;
+};
+
+const r9OrigUpsert = kbUpsert;
+kbUpsert = function (sub, data, id) {
+  r9OrigUpsert(sub, data, id);
+  if (data && data.attachment) {
+    const st = store.kb[sub];
+    let a = id ? st.added.find(x => x.id === id) : st.added[st.added.length - 1];
+    if (a) { a.attachment = r9CleanAttach(data.attachment); save(); }
+  }
+};
+
+const r9OrigCard = kbCardHTML;
+kbCardHTML = function (sub, it) {
+  let html = r9OrigCard.apply(this, arguments);
+  if (it && it.attachment) {
+    html = html.replace('class="know-item kb-item ', 'class="know-item kb-item r9-attach-card ');
+    html = html.replace(/<span class="kb-badge custom">自定义<\/span>/, '<span class="kb-badge custom">自定义</span><span class="kb-badge r9-badge">附件</span>');
+    if (!/r9-badge/.test(html)) html = html.replace('<div class="kb-item-head">', '<div class="kb-item-head"><span class="kb-badge r9-badge">附件</span>');
+    html = html.replace('<div class="kb-item-foot">', r9AttachRow(it) + '<div class="kb-item-foot">');
+  }
+  return html;
+};
+
+/* 标记库列表（r3 渲染器）：同样补附件行 */
+const r9OrigMarkCard = r3MarkCardHTML;
+r3MarkCardHTML = function (x) {
+  let html = r9OrigMarkCard.apply(this, arguments);
+  if (x && x.it && x.it.attachment) {
+    html = html.replace('<span class="mk-badges">', '<span class="mk-badges"><span class="kb-badge r9-badge">附件</span>');
+    html = html.replace('<div class="kb-item-foot">', r9AttachRow(x.it) + '<div class="kb-item-foot">');
+  }
+  return html;
+};
+const r9OrigOpenImport = openKbImport;
+openKbImport = function (sub) {
+  r9OrigOpenImport.apply(this, arguments);
+  r9Files = [];
+  r9SetMode('A');
+  const list = document.getElementById('r9AttachList');
+  if (list) list.innerHTML = '<div class="r9-empty">还没有选择附件。</div>';
+  const acts = document.getElementById('r9AttachActions');
+  if (acts) acts.hidden = true;
+  const file = document.getElementById('r9AttachFile');
+  if (file) file.value = '';
+};
+
+r9InjectUI();
+
+/* 启动补回：基础 normalizeKb 在 r9 包装安装前已执行过一轮，
+   从持久化原始数据里按 id 重新挂回附件，避免刷新后附件丢失。 */
+(function r9RestoreAttachments() {
+  try {
+    let raw = null;
+    try { raw = LS ? LS.getItem(KEY) : null; } catch (e) { raw = null; }
+    if (raw == null && typeof memRaw === 'string') raw = memRaw;
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    const src = o && o.kb;
+    if (!src) return;
+    ['arch', 'gk', 'thai'].forEach(s => {
+      const added = (src[s] && Array.isArray(src[s].added)) ? src[s].added : [];
+      added.forEach(x => {
+        if (x && x.id && x.attachment) {
+          const a = store.kb[s].added.find(y => y.id === String(x.id));
+          if (a) a.attachment = r9CleanAttach(x.attachment);
+        }
+      });
+    });
+  } catch (e) { /* 忽略补回异常 */ }
+})();
 
 
 document.addEventListener('click',e=>{
